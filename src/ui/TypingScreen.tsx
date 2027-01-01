@@ -1,7 +1,9 @@
 import { Box, Text, useInput } from "ink";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { SoundPlayer } from "../audio/player.ts";
 import type { NgramModel } from "../core/model.ts";
 import type { Rng } from "../core/rng.ts";
+import type { SoundKind } from "../core/sounds.ts";
 import {
 	advanceLine,
 	currentLetters,
@@ -26,6 +28,8 @@ interface Props {
 	profile: Profile;
 	config: Config;
 	mode: Mode;
+	/** Key sounds; leave out for a silent session. */
+	sound?: SoundPlayer | undefined;
 	maxChars: number;
 	rng?: Rng;
 	now?: () => number;
@@ -40,6 +44,7 @@ export function TypingScreen({
 	profile,
 	config,
 	mode,
+	sound,
 	maxChars,
 	rng = Math.random,
 	now = () => performance.now(),
@@ -98,6 +103,8 @@ export function TypingScreen({
 		return () => clearInterval(timer);
 	}, [limit]);
 
+	useEffect(() => sound?.prepare(), [sound]);
+
 	// Flash the expected key red for a moment after a miss.
 	useEffect(() => {
 		if (!state.lastMiss) return;
@@ -121,19 +128,25 @@ export function TypingScreen({
 			return;
 
 		let s = stateRef.current;
+		// One sound per input event, even if the terminal delivers keys in a batch.
+		let heard: SoundKind | undefined;
 		for (const char of input) {
 			if (char < " " || char === "\u007f") continue;
+			if (char !== s.line.text[s.line.pos]) heard = "error";
+			else if (heard !== "error") heard = char === " " ? "space" : "key";
 			s = pressKey(model, s, char, now(), settings);
 			if (lineFinished(s)) {
 				s = advanceLine(model, s, settings, rng);
 				onProgress({ keys: s.keys, unlockedCount: s.unlockedCount });
 				if (limit !== null && now() - startedAt.current.clock >= limit) {
+					if (heard) sound?.play(heard);
 					stateRef.current = s;
 					setState(s);
 					return end(s);
 				}
 			}
 		}
+		if (heard) sound?.play(heard);
 		stateRef.current = s;
 		setState(s);
 	});

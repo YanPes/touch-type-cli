@@ -9,7 +9,7 @@ type Item =
 	| { kind: "layout" }
 	| {
 			kind: "toggle";
-			key: "homeRowFirst" | "uppercase" | "stopOnError";
+			key: "homeRowFirst" | "uppercase" | "stopOnError" | "sound";
 			label: string;
 	  }
 	| { kind: "reset" }
@@ -21,12 +21,13 @@ const ITEMS: Item[] = [
 	{ kind: "toggle", key: "homeRowFirst", label: "Home row first" },
 	{ kind: "toggle", key: "uppercase", label: "Uppercase" },
 	{ kind: "toggle", key: "stopOnError", label: "Stop on error" },
+	{ kind: "toggle", key: "sound", label: "Sound" },
 	{ kind: "reset" },
 	{ kind: "quit" },
 ];
 
 /** Items after which a separator line is drawn. */
-const SEPARATE_AFTER = new Set([MODES.length - 1, MODES.length + 3]);
+const SEPARATE_AFTER = new Set([MODES.length - 1, MODES.length + 4]);
 
 interface Props {
 	config: Config;

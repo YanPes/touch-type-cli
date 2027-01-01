@@ -13,6 +13,8 @@ export const configSchema = z.object({
 	stopOnError: z.boolean().default(false),
 	uppercase: z.boolean().default(false),
 	showTypedChar: z.boolean().default(false),
+	/** Key sounds while typing. */
+	sound: z.boolean().default(true),
 	unit: z.enum(["wpm", "cpm"]).default("wpm"),
 });
 

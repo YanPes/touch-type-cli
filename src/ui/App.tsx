@@ -1,5 +1,6 @@
 import { Box, Text, useApp, useInput, useWindowSize } from "ink";
 import { useRef, useState } from "react";
+import type { SoundPlayer } from "../audio/player.ts";
 import { LAYOUTS } from "../core/layouts.ts";
 import { getLayoutModel } from "../core/models.ts";
 import type { Rng } from "../core/rng.ts";
@@ -30,6 +31,7 @@ interface Props {
 	config: Config;
 	progress: Progress;
 	persistence: Persistence;
+	sound?: SoundPlayer | undefined;
 	initialMode?: Mode | undefined;
 	notice?: string | undefined;
 	rng?: Rng;
@@ -68,6 +70,7 @@ export function App({
 	config: initialConfig,
 	progress: initialProgress,
 	persistence,
+	sound,
 	initialMode,
 	notice,
 	rng,
@@ -126,7 +129,11 @@ export function App({
 		setConfig(next);
 		try {
 			persistence.saveConfig(next);
-			setMessage(undefined);
+			setMessage(
+				next.sound && !config.sound && sound?.available === false
+					? "No audio player found, so sounds stay silent (see README)."
+					: undefined,
+			);
 		} catch (error) {
 			setMessage(`Could not save config: ${(error as Error).message}`);
 		}
@@ -173,6 +180,7 @@ export function App({
 					profile={profile}
 					config={config}
 					mode={screen.mode}
+					sound={config.sound ? sound : undefined}
 					maxChars={Math.min(columns - 6, MAX_LINE)}
 					{...(rng ? { rng } : {})}
 					{...(now ? { now } : {})}

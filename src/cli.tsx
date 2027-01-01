@@ -2,6 +2,7 @@
 import { parseArgs } from "node:util";
 import { render } from "ink";
 import pkg from "../package.json" with { type: "json" };
+import { createSoundPlayer } from "./audio/player.ts";
 import {
 	type Config,
 	ConfigError,
@@ -93,6 +94,7 @@ function main() {
 				saveConfig: (c) => saveConfig(cfgPath, c),
 				saveProgress: (p) => saveProgress(progPath, p),
 			}}
+			sound={createSoundPlayer()}
 			initialMode={modeArg as Mode | undefined}
 			notice={notice}
 		/>,
