@@ -1,6 +1,7 @@
 import { render } from "ink-testing-library";
 import { describe, expect, it, vi } from "vitest";
 import { seededRng } from "../core/rng.ts";
+import type { SoundKind } from "../core/sounds.ts";
 import { defaultConfig } from "../storage/config.ts";
 import { emptyProgress, type Progress } from "../storage/progress.ts";
 import { App } from "./App.tsx";
@@ -10,15 +11,20 @@ const ENTER = "\r";
 const ESC = "\u001b";
 const DOWN = "\u001b[B";
 
-function setup(initialMode?: "free" | "10" | "20") {
+function setup(
+	initialMode?: "free" | "10" | "20",
+	{ sound = true, available = true } = {},
+) {
 	const saveConfig = vi.fn();
 	const saveProgress = vi.fn<(p: Progress) => void>();
+	const play = vi.fn<(kind: SoundKind) => void>();
 	let clock = 0;
 	const app = render(
 		<App
-			config={defaultConfig()}
+			config={{ ...defaultConfig(), sound }}
 			progress={emptyProgress()}
 			persistence={{ saveConfig, saveProgress }}
+			sound={{ available, prepare: () => {}, play }}
 			initialMode={initialMode}
 			rng={seededRng(1)}
 			now={() => clock}
@@ -27,7 +33,7 @@ function setup(initialMode?: "free" | "10" | "20") {
 	const advance = (ms: number) => {
 		clock += ms;
 	};
-	return { ...app, saveConfig, saveProgress, advance };
+	return { ...app, saveConfig, saveProgress, advance, play };
 }
 
 /** The line being typed, read back from the rendered frame (third non-empty line). */
@@ -135,7 +141,7 @@ describe("App", () => {
 	it("resets progress only after confirmation", async () => {
 		const { stdin, lastFrame, saveProgress } = setup();
 		await tick();
-		for (let i = 0; i < 7; i++) {
+		for (let i = 0; i < 8; i++) {
 			stdin.write(DOWN);
 			await tick();
 		}
@@ -145,7 +151,7 @@ describe("App", () => {
 		stdin.write("n");
 		await tick();
 		expect(saveProgress).not.toHaveBeenCalled();
-		for (let i = 0; i < 7; i++) {
+		for (let i = 0; i < 8; i++) {
 			stdin.write(DOWN);
 			await tick();
 		}
@@ -155,5 +161,49 @@ describe("App", () => {
 		await tick();
 		expect(saveProgress).toHaveBeenCalledOnce();
 		expect(lastFrame()).toContain("was reset");
+	});
+
+	it("plays a key, space or error sound per key press", async () => {
+		const { stdin, lastFrame, play } = setup("free");
+		await tick();
+		const text = currentLine(lastFrame() ?? "");
+		const end = text.indexOf(" ") + 1;
+		for (const char of text.slice(0, end)) {
+			stdin.write(char);
+			await tick();
+		}
+		expect(play.mock.calls.map(([kind]) => kind)).toEqual([
+			...Array(end - 1).fill("key"),
+			"space",
+		]);
+		stdin.write("#");
+		await tick();
+		expect(play).toHaveBeenLastCalledWith("error");
+	});
+
+	it("stays silent when sound is off", async () => {
+		const { stdin, play } = setup("free", { sound: false });
+		await tick();
+		stdin.write("#");
+		await tick();
+		expect(play).not.toHaveBeenCalled();
+	});
+
+	it("says so when sound is turned on without an audio player", async () => {
+		const { stdin, lastFrame, saveConfig } = setup(undefined, {
+			sound: false,
+			available: false,
+		});
+		await tick();
+		for (let i = 0; i < 7; i++) {
+			stdin.write(DOWN);
+			await tick();
+		}
+		stdin.write(ENTER);
+		await tick();
+		expect(saveConfig).toHaveBeenLastCalledWith(
+			expect.objectContaining({ sound: true }),
+		);
+		expect(lastFrame()).toContain("No audio player found");
 	});
 });

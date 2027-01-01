@@ -56,6 +56,16 @@ han the anot othe that heat enoon too honot heate     ← your line
 Key strip colours: dim = locked, red/yellow = learning, green = at target
 speed. The focus key is highlighted, and a key flashes red when you miss it.
 
+## Sound
+
+Correct keys make a soft, slightly varied mechanical-keyboard thock; wrong keys
+a quiet, low "bup". A run of mistakes does not repeat it for every key. Turn
+**Sound** off in the menu if you practise in a quiet office.
+
+ttc uses the audio player your system already has: `afplay` on macOS,
+PowerShell on Windows, and `paplay`, `pw-play` or `aplay` on Linux (package
+`pulseaudio-utils`, `pipewire` or `alsa-utils`). Without one it stays silent.
+
 ## Layouts
 
 | Layout       | Practice language | Letters         |
@@ -94,6 +104,7 @@ as unlocked.
 	"stopOnError": false,
 	"uppercase": false,
 	"showTypedChar": false,
+	"sound": true,
 	"unit": "wpm"
 }
 ```
@@ -107,6 +118,7 @@ as unlocked.
 | `stopOnError`   | `true` blocks on a wrong key until you type the right one                    |
 | `uppercase`     | Capitalise about 20% of words to practise Shift                              |
 | `showTypedChar` | Show the character you actually typed (in red) instead of the expected one   |
+| `sound`         | Soft key sounds while typing                                                 |
 | `unit`          | `wpm` (words per minute, 1 word = 5 characters) or `cpm` (characters/minute) |
 
 ## Your data

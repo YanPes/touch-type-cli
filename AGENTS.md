@@ -37,14 +37,15 @@ Run `pnpm lint && pnpm typecheck && pnpm test` before committing.
 
 ## Code layout
 
-| Path              | Contents                                                                         |
-| ----------------- | -------------------------------------------------------------------------------- |
-| `src/cli.tsx`     | Argument parsing, TTY/size checks, starts the Ink app                            |
-| `src/core/`       | Pure logic: layouts, languages, n-gram models, generator, stats, trainer, typing |
-| `src/ui/`         | Ink components (menu, typing screen, summary, key strip)                         |
-| `src/storage/`    | Config and progress files (zod schemas, atomic JSON writes)                      |
-| `src/data/models` | Prebuilt letter n-gram models (`en.json`, `de.json`)                             |
-| `scripts/`        | Corpus download and model build (dev only)                                       |
+| Path              | Contents                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `src/cli.tsx`     | Argument parsing, TTY/size checks, starts the Ink app                                    |
+| `src/core/`       | Pure logic: layouts, languages, n-gram models, generator, stats, trainer, typing, sounds |
+| `src/ui/`         | Ink components (menu, typing screen, summary, key strip)                                 |
+| `src/audio/`      | Plays the key sounds through the OS audio player                                         |
+| `src/storage/`    | Config and progress files (zod schemas, atomic JSON writes)                              |
+| `src/data/models` | Prebuilt letter n-gram models (`en.json`, `de.json`)                                     |
+| `scripts/`        | Corpus download and model build (dev only)                                               |
 
 Keep `src/core` free of I/O and UI so it stays unit-testable; the UI keeps the
 trainer state and calls the pure functions.
@@ -59,7 +60,7 @@ trainer state and calls the pure functions.
 - Progress is kept per layout profile.
 - `TTC_CONFIG` and `TTC_DATA_DIR` override the locations (used in tests).
 - Config keys: `layout`, `targetWpm`, `startLetters`, `homeRowFirst`,
-  `stopOnError`, `uppercase`, `showTypedChar`, `unit` (`wpm` | `cpm`).
+  `stopOnError`, `uppercase`, `showTypedChar`, `sound`, `unit` (`wpm` | `cpm`).
 - When adding a config key, update `src/storage/config.ts`, the README's
   config example and table, and the list above.
 
@@ -85,7 +86,7 @@ trainer state and calls the pure functions.
 ## UI behaviour
 
 - Menu: modes **Free** (first/default), **10 minutes**, **20 minutes**;
-  settings Layout, Home row first, Uppercase, Stop on error (written back to
+  settings Layout, Home row first, Uppercase, Stop on error, Sound (written back to
   `~/.ttcrc`); Reset progress (current layout, with confirmation); Quit.
 - Typing screen, top to bottom:
   1. Key strip: all letters in unlock order, coloured by confidence, locked
@@ -96,6 +97,12 @@ trainer state and calls the pure functions.
 - Errors: by default the cursor advances on a mistake; `stopOnError` blocks
   until the right key is typed; `showTypedChar` shows the wrongly typed char
   instead of the expected one. **Backspace is ignored** on purpose.
+- Sound (`sound`, on by default): a thock for correct keys (8 variants, never
+  the same twice in a row, deeper for space) and a quiet falling "bup" for
+  misses, at most one per 250 ms. Keep the error quieter than the thock. Clips
+  are synthesised in `src/core/sounds.ts`, written to a temp directory and
+  played by an OS player; no audio files or native dependencies. Missing or
+  failing audio must never disturb typing.
 - Session end: timed sessions finish the current line when time runs out;
   `Esc` ends any session early. Both show a summary (WPM, accuracy, letters
   unlocked, weakest keys) and return to the menu. Progress is saved after
